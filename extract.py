@@ -3,33 +3,29 @@ from pathlib import Path
 from prompt import EXTRACTION_PROMPT
 from dotenv import load_dotenv
 
+#load our .env file
 load_dotenv(Path(__file__).parent / ".env")
 
 def extract_card(title):
     try:
-        r = httpx.post(
+        r = httpx.post( #httpx is the library that sends internet request, post HTTP method for sending data to a server. R holds whatever comes back 
             "https://api.anthropic.com/v1/messages",
-            headers={
-                "x-api-key": os.getenv("ANTHROPIC_API_KEY"),
-                "anthropic-version": "2023-06-01",
-                "content-type": "application/json",
+            headers={ #The server checks this before it looks at what we request 
+                "x-api-key": os.getenv("ANTHROPIC_API_KEY"), #The key 
+                "anthropic-version": "2023-06-01", #version 
+                "content-type": "application/json", #what format is this written in 
             },
             json={
-                "model": "claude-sonnet-4-5",
-                "max_tokens": 1000,
-                "messages": [
+                "model": "claude-sonnet-4-5", #which model 
+                "max_tokens": 1000, #max amount of tokens 
+                "messages": [ #user is me 
                     {"role": "user", "content": EXTRACTION_PROMPT + "\n\nTitle: " + title}
                 ],
             },
             timeout=30,
         )
         reply = r.json()["content"][0]["text"]
-        if reply.startswith("```"):
-            reply = reply.split("```")[1]
-            if reply.startswith("json"):
-                reply = reply[4:]
-        reply = reply.strip()
-        print("RAW REPLY:", repr(reply))          # ← add this
+        reply = reply.strip().removeprefix("```json").removesuffix("```").strip()
         return json.loads(reply)
     except json.JSONDecodeError:
         return None
